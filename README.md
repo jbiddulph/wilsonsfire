@@ -13,3 +13,9 @@ On touchscreens use the left stick, swipe to look and tap the onscreen action bu
 ## Development
 
 Run `npm test` for the headless gameplay checks. They use Three.js geometry with mocked browser controls and rendering. The bundled Three.js r188 files are distributed under the MIT licence in vendor/LICENSE.
+
+## Online leaderboard
+
+Vercel builds the static game into dist and serves api/scores.js separately. Set SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel's production environment and redeploy. Keep the key server-side. For a new database, run the migration in supabase/migrations first. The standalone file and Python server support offline play only.
+
+Players can submit one public nickname and score per completed run. The top 100 runs are ordered by score, then earliest submission, and shown ten at a time. Run tokens expire after 24 hours. Server checks limit implausible scores but do not verify gameplay. Run npm test for simulation and mocked API tests.

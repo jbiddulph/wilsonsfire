@@ -8,3 +8,9 @@ const core=moduleURL(${embed('vendor/three.core.js')})
 const three=moduleURL(${embed('vendor/three.module.js')}.replaceAll('./three.core.js',core))
 await import(moduleURL(${embed('game.js')}.replace('./vendor/three.module.js',three)))
 </script>`)
+
+import {mkdirSync,copyFileSync} from 'node:fs'
+mkdirSync('dist/vendor',{recursive:true})
+for(const file of ['index.html','game.js','vendor/three.core.js','vendor/three.module.js','vendor/LICENSE']){
+ copyFileSync(file,'dist/'+file)
+}

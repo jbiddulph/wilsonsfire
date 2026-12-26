@@ -294,7 +294,22 @@ function person(x,z,enemy=false){
  people.push(p);return p
 }
 const hero=person(0,0);hero.coat=0x23343b;hero.hp=100
+let policeAt,policeAlertUntil
+function dispatch(){
+ policeAt=time+rand(7,18)
+ if(people.filter(p=>p.police&&p.hp>0).length>=2)return
+ const officer=person(0,0,true)
+ Object.assign(officer,{police:true,hp:4,coat:0x142641,pants:0x101d30})
+ place(officer)
+ policeAlertUntil=time+3
+ if(bus&&!muted){
+  note('sine',540,930,.42,.13)
+  note('sine',930,540,.42,.13,ac.currentTime+.4)
+ }
+ return officer
+}
 function populate(){
+ policeAt=rand(1,23);policeAlertUntil=0
 for(let i=0;i<78;i++)person(pick([-1,1])*rand(6.6,18),rand(-29,38))
 for(let i=0;i<10;i++)person(rand(-6,6),rand(-22,-9))
 person(-9,-16,true);person(12,12,true)
@@ -353,6 +368,17 @@ function draw(p){
  }
  shape(cube,0x202126,0,.87,0,.49,.07,.33)
  shape(ball,skin,0,1.64,-.17,.07,.09,.075)
+ if(p.police){
+  shape(tube,c,0,1.88,0,.41,.16,.42)
+  shape(tube,0xe4ebef,0,1.84,0,.416,.04,.426)
+  shape(ball,c,0,1.81,-.15,.42,.045,.34)
+  shape(cube,0xc9de30,0,1.2,0,.5,.48,.38)
+  for(const side of [-1,1]){
+   shape(cube,0xe2ebee,0,1.08,side*.2,.5,.065,.026)
+   shape(cube,0x1349aa,0,1.31,side*.2,.33,.105,.026)
+  }
+  if(p.hp>0)for(let j=0;j<p.hp;j++)shape(ball,0x339bff,0,2.1+j*.125,0,.115,.115,.115)
+ }
  if(me){shape(ball,c,0,1.45,.13,.53,.25,.37);shape(cube,0xa95630,0,1.15,.2,.36,.42,.16)}
  for(const s of [-1,1]){
  const stride=s*Math.sin(p.step)*.26
@@ -372,7 +398,7 @@ function draw(p){
  const angle=1.23-swing*2.35
  shape(tube,0xb47b41,x+.46*Math.sin(angle),y+.46*Math.cos(angle),z-.18,.092,1.12,.092,-.36,0,-angle)
  }}}
- if(p.enemy&&p.hp>0)shape(cube,0xff2400,0,2.1,0,.22,.22,.05,0,0,.785)
+ if(p.enemy&&!p.police&&p.hp>0)shape(cube,0xff2400,0,2.1,0,.22,.22,.05,0,0,.785)
 }
 // Fly along banked circuits. Keep each bird's last flight velocity on impact.
 const gulls=[],gullHit=new T.Sphere(new V(),.49)
@@ -456,8 +482,8 @@ function attack(){
   target.state='fall';target.v.multiplyScalar(.64);target.v.y=-.8
   fx('hit');return
  }
- fx("hit");if(weapon)splatter(target)
-  target.hp-=[110,65,48][weapon];if(target.hp<=0&&target.enemy)kills++
+ fx("hit");if(weapon){splatter(target);reactToShot(target)}
+  target.hp-=target.police?1:[110,65,48][weapon];if(target.hp<=0&&target.enemy)kills++
  $('#cross').style.color='#ff5034';setTimeout(()=>$('#cross').style.color='',130)
  }
 }
@@ -469,6 +495,7 @@ function update(dt){
  recoil=T.MathUtils.damp(recoil,0,15,dt)
  hurtGrace-=dt
  panic-=dt;flash-=dt
+ if(time>=policeAt&&time<45)dispatch()
  if(time>next){place(person(0,0,true));next+=Math.max(4,11-time/24)}
  forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw))
  hero.angle=yaw
@@ -514,6 +541,7 @@ function hud(){
 
 }
 function pause(){
+ scoresUI?.show()
  releaseControls();if(bus)bus.gain.value=0
  run=false
  if(document.pointerLockElement===renderer.domElement)document.exitPointerLock?.()
@@ -569,6 +597,57 @@ function music(){
   beatAt+=.125;beat++
  }
 }
+// Nonverbal reactions. A rough glottal pulse excites three vowel resonances.
+const cries=[
+ // duration, pitch contour, open and closing vowel frequencies
+ [.27,[130,178,117,83],[540,1150,2390],[340,840,2120]],
+ [.46,[164,274,205,115],[790,1310,2680],[470,1040,2400]],
+ [.74,[238,420,354,192],[910,1560,3030],[680,1290,2750]],
+ [.57,[185,312,230,132],[730,1710,2600],[390,1460,2280]]
+]
+function renderCry(data,rate,kind,voice){
+ const [,pitchCurve,open,close]=cries[kind]
+ const prev=[0,0,0],older=[0,0,0],radii=[100,145,205].map(b=>Math.exp(-pi*b/rate))
+ let phase=0,peak=.001,jitter=1
+ for(let i=0;i<data.length;i++){
+  const u=i/data.length,t=i/rate,k=Math.min(2,Math.floor(u*3))
+  const hz=T.MathUtils.lerp(pitchCurve[k],pitchCurve[k+1],u*3-k)
+  phase+=hz*voice*jitter*(1+.035*Math.sin(39*t))/rate
+  if(phase>=1){phase--;jitter=rand(.94,1.06)}
+  const pulse=phase<.63?Math.sin(phase*2*pi/.63):0
+  const source=pulse+rand(-1,1)*(.12+.3*u**4)
+  let sample=0
+  for(let j=0;j<3;j++){
+   const f=T.MathUtils.lerp(open[j],close[j],u*u)*Math.sqrt(voice)
+   const r=radii[j],v=(1-r)*source+2*r*Math.cos(2*pi*f/rate)*prev[j]-r*r*older[j]
+   older[j]=prev[j];prev[j]=v
+   sample+=v*(j===0?1:j===1?.88:.58)
+  }
+  data[i]=sample*Math.min(1,t/.021)*(1-u**1.6)*(.88+.12*Math.sin(87*t))
+  peak=Math.max(peak,Math.abs(data[i]))
+ }
+ for(let i=0;i<data.length;i++)data[i]=Math.tanh(data[i]*1.65/peak)
+}
+let nextCry=0,lastCry=-1
+const voiceBank=new Map()
+function reactToShot(p){
+ if(!bus||muted||ac.currentTime<nextCry||ac.currentTime<(p.quietUntil||0))return
+ const now=ac.currentTime
+ nextCry=now+.24;p.quietUntil=now+.85
+ p.voice??=pick([.83,1,1.19])
+ const kind=pick([0,0,1,2,3].filter(n=>n!==lastCry))
+ lastCry=kind
+ const key=kind+'-'+p.voice
+ if(!voiceBank.has(key)){
+  const rate=22050,buffer=ac.createBuffer(1,Math.ceil(rate*cries[kind][0]),rate)
+  renderCry(buffer.getChannelData(0),rate,kind,p.voice)
+  voiceBank.set(key,buffer)
+ }
+ const src=ac.createBufferSource(),gain=ac.createGain()
+ src.buffer=voiceBank.get(key);src.playbackRate.value=rand(.94,1.06)
+ gain.gain.value=.55/(1+hero.pos.distanceTo(p.pos)*.075)
+ src.connect(gain);gain.connect(bus);src.start(now+.075)
+}
 function fx(kind){
  if(!bus||muted)return
  if(kind==='pickup'){note('sine',460,920,.26,.28);return}
@@ -611,6 +690,7 @@ function look(dx,dy,speed){
 }
 $('#start').onclick=()=>{
  if(end)return location.reload()
+ scoresUI?.start()
  run=true;$('section').hidden=true;$('#hud').hidden=false
  hud();soundStart()
  if(!touchMode)capture()
@@ -630,6 +710,7 @@ function loadGun(){
  if(weapon&&!reload&&ammo[weapon]<capacity[weapon]){reload=1.25;fx('click')}
 }
 onkeydown=e=>{
+ if(e.target?.tagName==="INPUT")return
  if(e.code==='Escape'&&run){pause();return}
  if(!e.repeat&&e.code==='KeyM')toggleSound()
  if(!e.repeat&&e.code==='KeyF')fullscreen()
@@ -730,9 +811,87 @@ renderer.setAnimationLoop(now=>{
  alert.hidden=nearestThreat>=10
  alert.style.transform='rotate('+angle+'rad) translateY(-64px)'
  alert.style.color=nearestThreat<2?'#ff3929':'#ffb45a'
- $('aside').innerText=Math.max(0,Math.ceil(45-time))+' s  /  SURVIVE\n'+kills+' PURSUERS DOWN'
+ $('aside').innerText=Math.max(0,Math.ceil(45-time))+' s  /  SURVIVE\n'+kills+' PURSUERS DOWN'+(time<policeAlertUntil?'\nPOLICE ARRIVING':'')
  hud();$('footer span').textContent=weapons[weapon]+(weapon?'   '+ammo[weapon]+' / '+capacity[weapon]:'')
  $('footer small').textContent=reload?'RELOADING '+reload.toFixed(1)+'s':owned.map((v,i)=>v?(i+1)+' '+weapons[i]:'').join('  ')
  $('#hud').style.cssText='position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(220,30,10,'+Math.max(0,flash*3)+')'
  renderer.render(scene,camera)
 })
+
+function leaderboard(){
+ const board=$('#board'),list=$('#ranks'),status=$('#status'),form=$('#entry')
+ let rows=[],page=0,automatic=true,started=null,token='',submitted=false,version=0
+ const pages=()=>Math.max(1,Math.ceil(rows.length/10))
+ async function api(data){
+  if(location.protocol==='file:')throw Error('Online scores require the hosted game.')
+  const r=await fetch('/api/scores',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
+  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Online scores unavailable.')
+  const result=await r.json()
+  if(!r.ok)throw Error(result.error)
+  return result
+ }
+ function display(){
+  page=Math.min(page,pages()-1)
+  list.replaceChildren()
+  rows.forEach((row,i)=>{
+   const li=document.createElement('li')
+   for(const text of [i+1,row.player_name,row.score.toLocaleString('en-GB')]){
+    const cell=document.createElement('span');cell.textContent=text;li.append(cell)
+   }
+   list.append(li)
+  })
+  $('#range').textContent=rows.length?(page*10+1)+'–'+Math.min(rows.length,page*10+10)+' of '+rows.length:'No scores yet'
+  $('#rotate').textContent=automatic?'Pause':'Auto'
+  for(const id of ['#prev','#next','#rotate'])$(id).disabled=pages()===1
+  list.style.transform='translateY(-'+(page*10)+'em)'
+ }
+ async function refresh(){
+  const id=++version
+  try{
+   const data=await api()
+   if(id!==version)return
+   rows=data;display()
+  }catch(e){if(id===version)status.textContent=e.message}
+ }
+ function turn(n,manual=true){
+  if(manual)automatic=false
+  page=(page+n+pages())%pages();display()
+ }
+ $('#prev').onclick=()=>turn(-1)
+ $('#next').onclick=()=>turn(1)
+ $('#rotate').onclick=()=>{automatic=!automatic;display()}
+ let startY
+ list.onpointerdown=e=>{startY=e.clientY;list.setPointerCapture(e.pointerId)}
+ list.onpointerup=e=>{if(Math.abs(startY-e.clientY)>30)turn(Math.sign(startY-e.clientY))}
+ setInterval(()=>{if(!run&&!document.hidden&&automatic&&pages()>1)turn(1,false)},5500)
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(!end||submitted||!token)return
+  const name=$('#alias').value.trim()
+  $('#save').disabled=true
+  try{
+   await api({action:'submit',name,points:score(),token})
+   submitted=true;form.hidden=true;status.textContent='Score saved.'
+   await refresh()
+   const rank=rows.findIndex(r=>r.player_name===name&&r.score===score())
+   if(rank>=0){page=Math.floor(rank/10);automatic=false;display()}
+  }catch(err){status.textContent=err.message;$('#save').disabled=false}
+ }
+ display();refresh()
+ return {
+  start(){
+   if(!started)started=api({action:'start'}).catch(()=>null)
+  },
+  async show(){
+   if(!end)return refresh()
+   if(submitted)return
+   const session=await started
+   if(!session){status.textContent='No online session. Play the hosted game to submit.';return}
+   token=session.token
+   status.textContent='Enter a public nickname to save your score.'
+   form.hidden=false;automatic=false
+   await refresh()
+  }
+ }
+}
+const scoresUI=typeof window==='undefined'?null:leaderboard()

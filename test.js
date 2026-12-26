@@ -60,6 +60,28 @@ const before=score()
 hero.pos.set(0,0,0);hero.cool=0;weapon=0
 for(const p of people.slice(1))p.hp=0
 person(0,-1,true);attack();assert.equal(score(),before+100)
+policeAt=time
+update(0)
+const patrol=people.at(-1)
+assert(patrol.police&&valid(patrol.pos.x,patrol.pos.z))
+assert(patrol.pos.distanceTo(hero.pos)>6)
+const second=dispatch()
+assert(second.police)
+assert.equal(dispatch(),undefined)
+second.hp=0
+for(const w of [0,1,2]){
+ const officer=w===0?patrol:dispatch()
+ officer.pos.set(0,0,-1.5)
+ weapon=w;hero.cool=reload=0
+ camera.position.set(0,1.4,1);camera.lookAt(0,1.4,-1.5)
+ const oldKills=kills
+ for(let hit=1;hit<=4;hit++){
+  hero.cool=0;attack()
+  assert.equal(officer.hp,4-hit)
+  assert.equal(kills,oldKills+(hit===4?1:0))
+ }
+}
+console.log('Police scheduling, cap and four hits with each weapon passed')
 const bird=gulls[0]
 camera.position.set(0,1.7,0)
 camera.lookAt(bird.pos)
@@ -86,5 +108,21 @@ for(let i=1;i<=8;i++){
  for(const m of batches.values())assert(m.count<=m.instanceMatrix.count)
 }
 assert(end&&!run)
+for(let kind=0;kind<cries.length;kind++)for(const voice of [.83,1,1.19]){
+ const pcm=new Float32Array(Math.ceil(22050*cries[kind][0]))
+ renderCry(pcm,22050,kind,voice)
+ assert(pcm.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
+ assert(pcm.some(v=>Math.abs(v)>.5))
+}
+let starts=0
+bus={}
+ac={currentTime:1,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)}),
+ createBufferSource:()=>({playbackRate:{},connect(){},start(){starts++}}),
+ createGain:()=>({gain:{},connect(){}})}
+reactToShot(people[1]);reactToShot(people[2]);assert.equal(starts,1)
+ac.currentTime+=.3;reactToShot(people[1]);assert.equal(starts,1)
+muted=true;reactToShot(people[2]);assert.equal(starts,1)
+muted=false;reactToShot(people[2]);assert.equal(starts,2)
+console.log('Voice buffers, overlap protection and mute passed')
 console.log('Start, pause, HUD, combat, gull occlusion and landing, pickups and eight stages passed')
 `)(T,renderer,dummy,assert,()=>frame(performance.now()))
