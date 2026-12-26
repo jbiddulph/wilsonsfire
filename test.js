@@ -36,8 +36,8 @@ hero.hp=72;hud();assert.equal($('#health').textContent,'72 / 100')
 hero.hp=100
 keys.KeyW=true;update(.05);assert(hero.pos.z<0)
 keys.KeyW=false
-const victim=person(0,-1,true)
-attack();assert(victim.hp<=0)
+const victim=person(0,-1,false)
+const initialPoints=score();attack();assert(victim.hp<=0);assert.equal(score(),initialPoints+10)
 hero.pos.set(-4,0,-8);update(.05);assert.equal(weapon,1)
 hero.cool=0;tick();attack();assert.equal(ammo[1],11)
 hero.pos.set(9,0,-20);update(.05);assert.equal(weapon,2)
@@ -74,11 +74,11 @@ for(const w of [0,1,2]){
  officer.pos.set(0,0,-1.5)
  weapon=w;hero.cool=reload=0
  camera.position.set(0,1.4,1);camera.lookAt(0,1.4,-1.5)
- const oldKills=kills
+ const oldKills=kills,oldPoints=score()
  for(let hit=1;hit<=4;hit++){
   hero.cool=0;attack()
   assert.equal(officer.hp,4-hit)
-  assert.equal(kills,oldKills+(hit===4?1:0))
+  assert.equal(kills,oldKills+(hit===4?1:0));assert.equal(score(),oldPoints+(hit===4?100:0))
  }
 }
 console.log('Police scheduling, cap and four hits with each weapon passed')
@@ -104,7 +104,7 @@ for(let i=1;i<=9;i++){
  checkRoutes()
  assert(people.every(p=>valid(p.pos.x,p.pos.z)))
  for(const [x,z] of loot)assert(valid(x,z),locations[level])
- assert(run);assert.equal(hero.hp,100)}
+ assert(run);assert.equal(hero.hp,80)}
  for(const m of batches.values())assert(m.count<=m.instanceMatrix.count)
 }
 assert(end&&!run)
@@ -124,6 +124,11 @@ for(const police of [false,true]){
  hunter.police=police
  for(let frame=0;frame<100;frame++)update(.02)
  assert(hunter.alerted&&hunter.pos.length()<1.65&&hero.hp<100)
+ const noIdlePoints=score()
+ for(let frame=0;frame<1000&&!end;frame++)update(.02)
+ assert(end&&!run&&hero.hp===0)
+ assert.equal(score(),noIdlePoints)
+ end=false;run=true;time=3
 }
 people.length=1;hero.hp=100;hurtGrace=0
 const crowd=[person(0,-4),person(3,0),person(-4,0)]

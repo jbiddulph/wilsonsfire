@@ -48,7 +48,7 @@ section>p{max-width:none}
 section{overflow-y:auto;justify-content:safe center}section>*{flex-shrink:0}h1{font-size:clamp(48px,min(8vw,12vh),112px);margin:14px 0}section>p{margin:8px 0;line-height:1.5}
 @media(max-height:675px){section{justify-content:flex-start;padding-top:18px}#board{top:18px;transform:none}}
 </style>
-<div id="hud" hidden><header>WILSONS <b>FIRE</b><small>BRIGHTON / STATION</small></header><aside></aside><div id="threat" hidden>▲</div><div id="cross">+</div><div id="stats"><div><small>HEALTH</small><div id="health">100 / 100</div><meter aria-label="Health" max="100" value="100"></meter></div><div><small>SCORE</small><div id="score">000000</div></div></div><footer><span></span><small></small></footer>
+<div id="hud" hidden><header>WILSONS <b>FIRE</b><small>BRIGHTON / STATION</small></header><aside></aside><div id="threat" hidden>▲</div><div id="cross">+</div><div id="stats"><div><small>HEALTH · 1 LIFE</small><div id="health">100 / 100</div><meter aria-label="Health" max="100" value="100"></meter></div><div><small>SCORE</small><div id="score">000000</div></div></div><footer><span></span><small></small></footer>
 <div id="pad">
 <div id="stick" data-action="move"><div id="nub"></div></div>
 <button id="shoot" data-action="fire">FIRE</button>
@@ -59,7 +59,7 @@ section{overflow-y:auto;justify-content:safe center}section>*{flex-shrink:0}h1{f
 <button class="top" id="full" data-action="full">FULL</button>
 <button class="top" id="stop" data-action="pause">PAUSE</button>
 </div></div>
-<section><small>BRIGHTON &nbsp; / &nbsp; STATION APPROACH</small><h1>WILSONS<br><b>FIRE</b></h1><p id="goal">Wilson steps off the last train with evidence that could bring down a gang. His contact is waiting under the Amex floodlights.<br><strong>Survive 45 seconds at each of 9 locations around Brighton.</strong><br>Watch for red markers. Follow the gold beams to collect weapons.</p>
+<section><small>BRIGHTON &nbsp; / &nbsp; STATION APPROACH</small><h1>WILSONS<br><b>FIRE</b></h1><p id="goal">Wilson steps off the last train with evidence that could bring down a gang. His contact is waiting under the Amex floodlights.<br><strong>Survive 45 seconds at each of 9 locations around Brighton.</strong><br>One life. Damage carries over. Watch for red markers. Follow the gold beams to collect weapons.</p>
 <label id="entry">Public nickname · Scores save automatically
 <input id="alias" placeholder="Guest" maxlength="18" pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} ._’'\-]{0,17}" title="Up to 18 characters, starting with a letter or number"></label><button id="start">START GAME &nbsp; →</button><p class="mobile">Left stick to move · Swipe to look · Tap aim to zoom<br>Hold fire to attack · Push the stick fully to sprint</p><p class="desktop">WASD &nbsp; Move &nbsp; · &nbsp; Shift &nbsp; Sprint &nbsp; · &nbsp; Mouse or arrows &nbsp; Look<br>Click or Space &nbsp; Attack &nbsp; · &nbsp; Right click &nbsp; Aim &nbsp; · &nbsp; 1–3 &nbsp; Weapons<br>R &nbsp; Reload &nbsp; · &nbsp; Esc &nbsp; Pause · F Fullscreen · M Sound</p><div id="board">
 <h2>TOP 100 <span id="range"></span></h2>

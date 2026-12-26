@@ -34,7 +34,9 @@ export default async function scores(req,res){
   // Allow for network delay, initial enemies and timed reinforcements.
   const seconds=Math.min(405,Math.ceil(elapsed)+5)
   const stages=Math.min(9,1+Math.floor(seconds/45))
-  const ceiling=10*seconds+100*(3*stages+Math.floor(seconds/7)+Math.floor(seconds/5)+Math.max(0,stages-3))
+  // Cap possible kills by stage population and the fastest weapon cadence.
+  const extraKills=Math.min(104*stages,1+Math.floor(seconds/.105))
+  const ceiling=10*extraKills+100*(3*stages+Math.floor(seconds/7)+Math.floor(seconds/5)+Math.max(0,stages-3))
   if(!Number.isInteger(points)||points<0||points%10||points>ceiling)return fail(400,'Invalid score')
   const result=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({run_id:id,player_name:name.trim(),score:points})})
   if(result.status===409)return fail(409,'This run has already been submitted')

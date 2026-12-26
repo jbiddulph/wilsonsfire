@@ -591,7 +591,15 @@ function drawGulls(){
 }
 flock()
 
+let points=0,lastAward=0,awardTime=0
+function recordKill(target){
+ kills++
+ lastAward=target.enemy?100:10
+ points+=lastAward
+ awardTime=1
+}
 function attack(){
+ if(end||hero.hp<=0)return
  if(hero.cool>0||reload)return
  if(weapon&&!ammo[weapon]){reload=1.25;return}
  fx(weapon);hero.cool=[.55,.26,.105][weapon];panic=6
@@ -617,11 +625,11 @@ function attack(){
  }
  if(target){
  if(target.state==='fly'){
-  target.state='fall';target.v.multiplyScalar(.64);target.v.y=-.8
+  recordKill(target);target.state='fall';target.v.multiplyScalar(.64);target.v.y=-.8
   fx('hit');return
  }
  fx("hit");if(weapon){splatter(target);reactToShot(target)}
-  target.hp-=target.police?1:[110,65,48][weapon];if(target.hp<=0&&target.enemy)kills++
+  target.hp-=target.police?1:[110,65,48][weapon];if(target.hp<=0)recordKill(target)
  $('#cross').style.color='#ff5034';setTimeout(()=>$('#cross').style.color='',130)
  }
 }
@@ -629,7 +637,7 @@ function update(dt){
  if(end)return
  yaw+=dt*edge*3.4+dt*2*((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))
  pitch=T.MathUtils.clamp(pitch+dt*((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)),-.84,1.25)
- time+=dt;fly(dt)
+ time+=dt;awardTime-=dt;fly(dt)
  zoom=T.MathUtils.damp(zoom,aim?1:0,16,dt)
  recoil=T.MathUtils.damp(recoil,0,15,dt)
  hurtGrace-=dt
@@ -697,12 +705,12 @@ function update(dt){
    hero.hp=Math.max(0,hero.hp);end=true;pause();return
   }
   drops.length=0;level++;time=0;next=10-level*.5;panic=reload=yaw=hero.cool=0;pitch=-.14
-  hero.hp=100;hero.pos.set(0,0,level===8?4:0);people.length=1
+  hero.pos.set(0,0,level===8?4:0);people.length=1
   velocity.setScalar(0);hurtGrace=recoil=0;flock();buildLevel();loot[2]=level===3?[2,-20]:[9,-20];populate()
   if(level===8){owned[1]=true;ammo[1]=capacity[1];if(!weapon)weapon=1}
  }
 }
-function score(){return kills*100+level*450+Math.floor(time)*10}
+function score(){return points}
 function hud(){
  const hp=Math.max(0,hero.hp)
  $('#health').textContent=hp+' / 100'
@@ -722,7 +730,7 @@ function pause(){
  $('section small').textContent=locations[level].toUpperCase()+'  /  SCORE '+score()
  if(end)$('h1').style.fontSize='clamp(36px,6vw,85px)'
  if(end)$('h1').textContent=hero.hp<=0?'GAME OVER':'ESCAPED'
- if(end)$('#goal').textContent=(hero.hp<=0?'You fell after '+Math.floor(level*45+time)+' seconds.':'The floodlights go dark. Wilson makes it out of the Amex.')+' Pursuers defeated — '+kills
+ if(end)$('#goal').textContent=(hero.hp<=0?'You fell after '+Math.floor(level*45+time)+' seconds.':'The floodlights go dark. Wilson makes it out of the Amex.')+' Kills — '+kills
 }
 let ac,bus,muted=false,beat=0,beatAt=0,noise
 function soundStart(){
@@ -985,7 +993,7 @@ renderer.setAnimationLoop(now=>{
  alert.hidden=nearestThreat>=10
  alert.style.transform='rotate('+angle+'rad) translateY(-64px)'
  alert.style.color=nearestThreat<2?'#ff3929':'#ffb45a'
- $('aside').innerText=Math.max(0,Math.ceil(45-time))+' s  /  SURVIVE\n'+kills+' PURSUERS DOWN'+(level===8&&time<6?'\nDODGE RED RINGS':'')+(time<policeAlertUntil?'\nPOLICE ARRIVING':'')
+ $('aside').innerText=Math.max(0,Math.ceil(45-time))+' s  /  SURVIVE\n'+kills+' KILLS'+(awardTime>0?'  +'+lastAward:'')+(level===8&&time<6?'\nDODGE RED RINGS':'')+(time<policeAlertUntil?'\nPOLICE ARRIVING':'')
  hud();$('footer span').textContent=weapons[weapon]+(weapon?'   '+ammo[weapon]+' / '+capacity[weapon]:'')
  $('footer small').textContent=reload?'RELOADING '+reload.toFixed(1)+'s':owned.map((v,i)=>v?(i+1)+' '+weapons[i]:'').join('  ')
  $('#hud').style.cssText='position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(220,30,10,'+Math.max(0,flash*3)+')'
