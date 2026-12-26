@@ -1,6 +1,6 @@
 # wilsonsfire
 
-A third-person survival game set in eight fictionalised Brighton locations. Survive 45 seconds per stage. Follow the gold beams for weapons. A coloured arrow around the crosshair points towards a nearby pursuer.
+A third-person survival game set in nine fictionalised Brighton locations. Survive 45 seconds per stage. Follow the gold beams for weapons. A coloured arrow around the crosshair points towards a nearby pursuer.
 
 ## Play
 
@@ -16,6 +16,6 @@ Run `npm test` for the headless gameplay checks. They use Three.js geometry with
 
 ## Online leaderboard
 
-Vercel builds the static game into dist and serves api/scores.js separately. Set SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel's production environment and redeploy. Keep the key server-side. For a new database, run the migration in supabase/migrations first. The standalone file and Python server support offline play only.
+Vercel builds the static game into dist and serves api/scores.js separately. Set SUPABASE_APP_URL (or SUPABASE_PROJECT_ID) and SUPABASE_SECRET_KEY in Vercel's production environment and redeploy. Keep the key server-side. For a new database, run the migrations in order in supabase/migrations first. The standalone file and Python server support offline play only.
 
-Players can submit one public nickname and score per completed run. The top 100 runs are ordered by score, then earliest submission, and shown ten at a time. Run tokens expire after 24 hours. Server checks limit implausible scores but do not verify gameplay. Run npm test for simulation and mocked API tests.
+All finished online runs are saved automatically with an optional public nickname of up to 18 characters. Blank names appear as Guest. The final stage is a shoot-out at the Amex. Move out of the red rings to dodge shots. The top 100 runs are ordered by score, then earliest submission, and shown ten at a time. Run tokens expire after 24 hours. Server checks limit implausible scores but do not verify gameplay. Run npm test for simulation and mocked API tests.

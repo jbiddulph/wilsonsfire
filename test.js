@@ -95,12 +95,12 @@ fly(.05);assert(bird.pos.y<height)
 for(let frame=0;frame<100;frame++)fly(.03)
 assert.equal(bird.state,'rest')
 assert.equal(bird.v.length(),0)
-for(let i=1;i<=8;i++){
+for(let i=1;i<=9;i++){
  assert(gulls.length>=8)
  time=44.98;hero.hp=80;update(.04);tick()
- assert.equal(level,Math.min(i,7))
+ assert.equal(level,Math.min(i,8))
  assert(owned[2])
- if(i<8){
+ if(i<9){
  checkRoutes()
  assert(people.every(p=>valid(p.pos.x,p.pos.z)))
  for(const [x,z] of loot)assert(valid(x,z),locations[level])
@@ -108,12 +108,31 @@ for(let i=1;i<=8;i++){
  for(const m of batches.values())assert(m.count<=m.instanceMatrix.count)
 }
 assert(end&&!run)
+assert.equal(level,8)
+const walker=person(19,39)
+walker.angle=pi
+steer(walker,.02,true)
+walk(walker,-Math.sin(walker.angle)*.1,-Math.cos(walker.angle)*.1)
+assert(walker.pos.x<19&&walker.pos.z<39)
+run=true;end=false;time=3;hero.hp=100
+people.length=1;velocity.setScalar(0)
+const shooter=person(0,-6,true)
+update(.02);assert(shooter.sight)
+hero.pos.x+=3;update(.95);assert.equal(hero.hp,100)
+shooter.cool=0;update(.02);update(.95);assert.equal(hero.hp,85)
+hero.hp=0
+update(.02)
+assert(end&&!run&&hero.hp===0)
+const finalScore=score()
+update(10)
+assert.equal(score(),finalScore)
 for(let kind=0;kind<cries.length;kind++)for(const voice of [.83,1,1.19]){
  const pcm=new Float32Array(Math.ceil(22050*cries[kind][0]))
  renderCry(pcm,22050,kind,voice)
  assert(pcm.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
  assert(pcm.some(v=>Math.abs(v)>.5))
 }
+person(6,6)
 let starts=0
 bus={}
 ac={currentTime:1,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)}),
@@ -124,5 +143,5 @@ ac.currentTime+=.3;reactToShot(people[1]);assert.equal(starts,1)
 muted=true;reactToShot(people[2]);assert.equal(starts,1)
 muted=false;reactToShot(people[2]);assert.equal(starts,2)
 console.log('Voice buffers, overlap protection and mute passed')
-console.log('Start, pause, HUD, combat, gull occlusion and landing, pickups and eight stages passed')
+console.log('Start, pause, HUD, combat, gull occlusion and landing, pickups and nine stages passed')
 `)(T,renderer,dummy,assert,()=>frame(performance.now()))

@@ -48,7 +48,7 @@ function sign(x,y,z,w,h,title,bg,a){
 const iron=0x214448,stone=0xe6d9bc,glass=0x354751
 const walls=[]
 function block(c,x,y,z,w,h,d){box(c,x,y,z,w,h,d);walls.push({x,z,w:w/2,d:d/2,h:y+h/2})}
-const panels=[],locations=['Brighton Station','Churchill Square','Clock Tower','Beach & Pier','Royal Pavilion','The Lanes','West Pier & i360','Brighton Marina']
+const panels=[],locations=['Brighton Station','Churchill Square','Clock Tower','Beach & Pier','Royal Pavilion','The Lanes','West Pier & i360','Brighton Marina','Amex Stadium']
 let level=0
 function clock(x,y,z,size){
 panel(x,y,z,size,size,(c,w)=>{
@@ -145,6 +145,82 @@ function waterfront(marina){
   for(let s of [-1,1])for(let z of [6,20,34]){
    block(0x456465,s*13,1.3,z,5,2.6,5)
    box(stone,s*13,2.7,z,6,.28,6)
+  }
+ }
+}
+function stadium(){
+ const white=0xf5faf4,blue=0x1854a2
+ box(0x347638,0,-.15,4,49,.3,81)
+ for(let j=0;j<16;j++)box(j%2?0x458e42:0x40833d,0,.01,-33.5+j*5,48,.02,5)
+ const mark=(x,z,w,d)=>box(white,x,.034,z,w,.018,d)
+ mark(0,4,38,.14)
+ for(let k=0;k<72;k++){
+  const a=2*pi*k/72
+  box(white,6*Math.sin(a),.04,4+6*Math.cos(a),.55,.02,.14,0,a)
+ }
+ for(let s of [-1,1]){
+  const z=4+34*s
+  mark(s*19,4,.14,68);mark(0,z,38,.14)
+  for(const [w,d] of [[23,11],[10,4]]){
+   mark(0,z-s*d,w,.14)
+   for(let side of [-1,1])mark(side*w/2,z-s*d/2,.14,d)
+  }
+  pole(white,0,.045,z-s*8,.28,.02,.28)
+  for(let side of [-1,1])pole(white,side*3.65,1.25,z,.15,2.5,.15)
+  box(white,0,2.5,z,7.5,.15,.15)
+  for(let n=-18;n<=18;n++)box(white,n*.2,1.25,z+s*1.2,.014,2.5,.014)
+  for(let n=0;n<=12;n++)box(white,0,n*.2,z+s*1.2,7.4,.014,.014)
+  for(let j=-2;j<=2;j++){
+   sign(j*9,1,4+s*38,8.95,1.8,['BRIGHTON','SUSSEX','ALBION','WILSONS FIRE','SEAGULLS'][j+2],j%2?'#1156bd':'#101c38',s>0?pi:0)
+   for(const i of [-1,1])sign(s*22,.85,4+j*15+i*3.75,7.48,1.6,i>0?'NORTH LAINE':'MATCH DAY',i>0?'#164182':'#a73d28',-s*pi/2)
+  }
+  for(let j=0;j<14;j++){
+   const y=1+j*.86
+   box(j===7?white:blue,0,y,4+s*(40+j),49+j*2,.92,1.3)
+   box(j===7?white:blue,s*(24+j),y,4,1.3,.92,80+j*2)
+   for(let i=-15;i<=15;i++){
+    const color=pick([blue,white,0x14254c,0x4278c2])
+    oval(color,i*1.55,y+.8,4+s*(40+j),.58,.95,.57)
+    oval(color,s*(24+j),y+.8,4+i*2.55,.6,.95,.6)
+   }
+  }
+  box(0xcedae2,0,16,4+s*45,76,.6,16)
+  box(0xbacddb,s*28,17,4,17,.6,108)
+  for(let k=-6;k<=6;k++){
+   box(white,s*28,16.4,4+k*6,18,.6,.28)
+   box('gold',s*20,16,4+k*6,1,.4,4)
+  }
+ }
+ box(0x101729,0,10,-35,18,7,.6)
+ panel(0,10,-34.6,17.5,6.6,(ctx,w,h)=>{
+  ctx.fillStyle='#09152b';ctx.fillRect(0,0,w,h)
+  ctx.fillStyle='#8cd6ff';ctx.font='bold 40px Arial';ctx.fillText('AMEX STADIUM     /     FULL TIME',46,60)
+  for(const [i,name] of ['Brighton','Crystal Palace'].entries()){
+   ctx.fillStyle=i?'#993643':'#1a56ac';ctx.fillRect(20,87+i*145,w-40,134)
+   ctx.fillStyle='white';ctx.font='bold 84px Arial';ctx.fillText(name,48,182+i*145);ctx.fillText(i?'0':'6',900,182+i*145)
+  }
+ })
+}
+function details(){
+ if(level===8)return
+ const names=['STATION APPROACH','CHURCHILL SQUARE','WEST STREET','PALACE PIER','PAVILION GARDENS','THE LANES','WEST PIER','MARINA WALK']
+ for(const side of [-1,1]){
+  const x=side*(level===5?4.5:8),z=level===3?4:-10
+  pole(iron,x,1.45,z,.095,2.9,.095)
+  sign(x,2.68,z+.08,3.8,.52,names[level],'#153946')
+  sign(x,2.04,z+.08,3.35,.48,level===7?'FALMER   →':names[level+1]+'   →','#255983')
+ }
+ if([3,6,7].includes(level)){
+  for(let j=0;j<27;j++){
+   const x=rand(-55,55),z=rand(-90,-55)
+   box(0xc2dbe2,x,.04,z,rand(2,7),.07,.12)
+  }
+ }else if(level<3){
+  for(let z=-16;z<=32;z+=12)for(let s of [-1,1]){
+   box(iron,s*5.14,.024,z,.47,.04,.68)
+   for(let n=-2;n<=2;n++)box(0x777e80,s*5.14,.049,z+n*.12,.43,.01,.04)
+   pole(iron,s*6.6,.45,z,.17,.9,.17)
+   pole(stone,s*6.6,.8,z,.18,.095,.18)
   }
  }
 }
@@ -270,7 +346,9 @@ for(let [x,z] of [[4,-13],[-4,15],[4,26],[-4,-20],[4,32]]){
  oval(iron,0,6,-48,12,7,10)
 }else if(level===4)pavilion()
 else if(level===5)lanes()
+else if(level===8)stadium()
 else waterfront(level===7)
+details()
 if(level<4)for(let x of [-17,17])for(let z of [-18,0,18,31]){
  if(level===3&&z<0)continue
  for(let k=0;k<5;k++){
@@ -313,6 +391,7 @@ function populate(){
 for(let i=0;i<78;i++)person(pick([-1,1])*rand(6.6,18),rand(-29,38))
 for(let i=0;i<10;i++)person(rand(-6,6),rand(-22,-9))
 person(-9,-16,true);person(12,12,true)
+if(level>=3)person(3,22,true)
 for(const p of people.slice(1))if(!valid(p.pos.x,p.pos.z))place(p)
 }
 populate()
@@ -337,6 +416,55 @@ function clearDistance(origin,dir,max){
  }
  return max
 }
+// Reuse one walkable grid and one shortest-path field for the entire crowd.
+const cols=39,rows=71,grid=new Uint8Array(cols*rows),distance=new Int16Array(cols*rows)
+let fieldOrigin=-1
+function cell(v){return (Math.round(v.z)+31)*cols+Math.round(v.x)+19}
+function prepareGrid(){
+ fieldOrigin=-1
+ for(let i=0;i<grid.length;i++)grid[i]=valid(i%cols-19,Math.floor(i/cols)-31)
+}
+function neighbours(i){
+ const cells=[]
+ if(i%cols)cells.push(i-1)
+ if(i%cols<cols-1)cells.push(i+1)
+ cells.push(i-cols,i+cols)
+ return cells.filter(k=>grid[k])
+}
+function routes(){
+ const start=cell(hero.pos)
+ if(fieldOrigin===start)return
+ fieldOrigin=start
+ distance.fill(-1)
+ const queue=[start]
+ distance[start]=0
+ for(const i of queue)for(const k of neighbours(i))if(distance[k]<0){
+  distance[k]=distance[i]+1;queue.push(k)
+ }
+}
+function steer(p,dt,flee){
+ const v=p.pos
+ if(!p.enemy){
+  p.detour=(p.detour||0)-dt
+  if(p.detour>0)return
+  if(flee)p.angle=Math.atan2(v.x-hero.pos.x,v.z-hero.pos.z)
+  else if((p.turn-=dt)<=0){p.turn=rand(2,7);p.angle=rand(-pi,pi)}
+ }
+ const open=a=>{
+  const x=v.x-Math.sin(a)*.95,z=v.z-Math.cos(a)*.95
+  return Math.abs(x)<18.9&&z>-30.9&&z<38.9&&valid(x,z)
+ }
+ if(p.enemy){
+  p.angle=Math.atan2(v.x-hero.pos.x,v.z-hero.pos.z)
+  if(open(p.angle))return
+  const next=neighbours(cell(v)).filter(k=>distance[k]>=0).sort((a,b)=>distance[a]-distance[b])[0]
+  if(next!==undefined){p.angle=Math.atan2(v.x-(next%cols-19),v.z-(Math.floor(next/cols)-31));return}
+ }else if(open(p.angle))return
+ for(const turn of [1,-1,1.6,-1.6,2.4,-2.4,pi]){
+  if(open(p.angle+turn)){p.angle+=turn;p.detour=.7;return}
+ }
+}
+prepareGrid()
 function walk(p,dx,dz){
  const v=p.pos,old=v.clone()
  v.x=T.MathUtils.clamp(v.x+dx,-19,19);v.z=T.MathUtils.clamp(v.z+dz,-31,39)
@@ -347,9 +475,10 @@ function walk(p,dx,dz){
  for(const b of walls)if(Math.abs(v.x-b.x)<b.w+.36&&Math.abs(v.z-b.z)<b.d+.36){
  if(Math.abs(old.x-b.x)>=b.w+.36)v.x=old.x
  else v.z=old.z
- if(p.enemy&&v.distanceToSquared(old)<.000001)v.x+=Math.sign(v.x-b.x||1)*Math.abs(dz)
+
  }
- if(v.distanceToSquared(old)<.000001)p.turn=0
+ if(!valid(v.x,v.z))v.copy(old)
+ if(v.distanceToSquared(old)<.000001){p.turn=0;p.detour=0}
  else p.step+=v.distanceTo(old)*3.8
 }
 function draw(p){
@@ -385,19 +514,25 @@ function draw(p){
  shape(tube,p.pants,s*.135,.45,stride*.5,.21,.85,.23,stride*1.2)
  shape(cube,0x201e1d,s*.135,.07,stride-.05,.22,.14,.35)
  const ready=me&&(weapon||s===1)||p.enemy&&s===1
- const y=ready?(me&&weapon?1.38:1.04+swing*.36):.86,z=ready?-.49:-stride
+ const y=ready?(me&&weapon||p.ranged?1.38:1.04+swing*.36):.86,z=ready?-.49:-stride
  const x=s*.32-swing*.55
  shape(tube,c,(x+s*.3)/2,(1.4+y)/2,z/2,.19,Math.hypot(1.4-y,z,x-s*.3),.19,Math.atan2(-z,1.4-y),0,-swing*.8)
  shape(ball,skin,x,y,z,.16,.19,.17)
  if(ready&&s===1){
- if(me&&weapon){
+ if(me&&weapon||p.ranged){
  shape(cube,0x1a1b21,x,y+.06,z-.14,.12,.14,weapon===1?.39:.95)
  shape(cube,0x24252a,x,y-.055,z,.1,.24,.12)
- if(p.cool>(weapon===1?.22:.06))shape(ball,'gold',x,y+.07,z-(weapon===1?.38:.67),.23,.22,.31)
+ if(p.ranged?p.cool>2.39:p.cool>(weapon===1?.22:.06))shape(ball,'gold',x,y+.07,z-(weapon===1?.38:.67),.23,.22,.31)
  }else{
  const angle=1.23-swing*2.35
  shape(tube,0xb47b41,x+.46*Math.sin(angle),y+.46*Math.cos(angle),z-.18,.092,1.12,.092,-.36,0,-angle)
  }}}
+ if(p.sight&&p.hp>0){
+  for(let j=0;j<18;j++){
+   const a=j*pi/9
+   oval(0xff3828,p.sight.x+Math.cos(a)*1.35,.095,p.sight.z+Math.sin(a)*1.35,.19,.08,.19)
+  }
+ }
  if(p.enemy&&!p.police&&p.hp>0)shape(cube,0xff2400,0,2.1,0,.22,.22,.05,0,0,.785)
 }
 // Fly along banked circuits. Keep each bird's last flight velocity on impact.
@@ -488,6 +623,7 @@ function attack(){
  }
 }
 function update(dt){
+ if(end)return
  yaw+=dt*edge*3.4+dt*2*((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))
  pitch=T.MathUtils.clamp(pitch+dt*((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)),-.84,1.25)
  time+=dt;fly(dt)
@@ -496,7 +632,7 @@ function update(dt){
  hurtGrace-=dt
  panic-=dt;flash-=dt
  if(time>=policeAt&&time<45)dispatch()
- if(time>next){place(person(0,0,true));next+=Math.max(4,11-time/24)}
+ if(time>next){place(person(0,0,true));next+=Math.max(5,10-level*.52-time/30)}
  forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw))
  hero.angle=yaw
  move.copy(forward).multiplyScalar(+!!keys.KeyW-!!keys.KeyS-stickY).addScaledVector(right,+!!keys.KeyD-!!keys.KeyA+stickX)
@@ -504,6 +640,7 @@ function update(dt){
  move.clampLength(0,1).multiplyScalar(aim?2.7:sprint?7:4.4)
  velocity.lerp(move,1-Math.exp(-18*dt))
  walk(hero,velocity.x*dt,velocity.z*dt)
+ routes()
  for(let i=1;i<=2;i++)if(!owned[i]&&Math.hypot(hero.pos.x-loot[i][0],hero.pos.z-loot[i][1])<1.7){fx("pickup");owned[i]=true;weapon=i;reload=0;hero.cool=0}
  if(reload>0&&(reload=Math.max(0,reload-dt))===0)ammo[weapon]=capacity[weapon]
  for(const p of people){
@@ -511,25 +648,43 @@ function update(dt){
  if(p.hp<=0){p.fall=Math.min(1,p.fall+dt*3);continue}
  if(p===hero)continue
  const diff=hero.pos.clone().sub(p.pos),d=diff.length()
- if(p.enemy||panic>0&&d<15)p.angle=Math.atan2(-diff.x,-diff.z)+(p.enemy?0:pi)
- else if((p.turn-=dt)<=0){p.turn=rand(2,7);p.angle=rand(-pi,pi)}
+ p.ranged=level===8&&p.enemy&&!p.police
+ if(p.ranged&&d>3&&d<17){
+  p.angle=Math.atan2(-diff.x,-diff.z)
+  if(!p.cool){
+   if(!p.sight)p.sight=hero.pos.clone()
+   p.charge=(p.charge||0)+dt
+   if(p.charge>.95){
+    fx(1);p.cool=2.45
+    if(p.sight.distanceTo(hero.pos)<1.35&&hurtGrace<=0){
+     hero.hp-=15;flash=.28;hurtGrace=.55
+    }
+    p.charge=0;p.sight=null
+   }
+   continue
+  }
+ }else{p.charge=0;p.sight=null}
+ steer(p,dt,panic>0&&d<15)
  if(p.enemy&&d<1.65){
  if(!p.cool&&hurtGrace<=0){
   p.windup=(p.windup||0)+dt
   if(p.windup>=.42){
-   fx("hit");hero.hp-=12;p.cool=1.25;flash=.28;hurtGrace=.55;p.windup=0
+   fx("hit");hero.hp-=12+Math.floor(level/3);p.cool=1.25;flash=.28;hurtGrace=.55;p.windup=0
   }
  }
  }else{
  p.windup=0
- const speed=dt*(p.enemy?3.1:panic>0?4:1.12)
+ const speed=dt*(p.enemy?3.15+level*.11:panic>0?4:1.12)
  walk(p,-Math.sin(p.angle)*speed,-Math.cos(p.angle)*speed)
  }}
  if(hero.hp<=0||time>=45){
-  if(hero.hp<=0||level===locations.length-1){end=true;pause();return}
-  drops.length=0;level++;time=0;next=10;panic=reload=yaw=hero.cool=0;pitch=-.14
-  hero.hp=100;hero.pos.set(0,0,0);people.length=1
-  velocity.setScalar(0);hurtGrace=recoil=0;flock();buildLevel();loot[2]=level===3?[2,-20]:[9,-20];populate()
+  if(hero.hp<=0||level===locations.length-1){
+   hero.hp=Math.max(0,hero.hp);end=true;pause();return
+  }
+  drops.length=0;level++;time=0;next=10-level*.5;panic=reload=yaw=hero.cool=0;pitch=-.14
+  hero.hp=100;hero.pos.set(0,0,level===8?4:0);people.length=1
+  velocity.setScalar(0);hurtGrace=recoil=0;flock();buildLevel();prepareGrid();loot[2]=level===3?[2,-20]:[9,-20];populate()
+  if(level===8){owned[1]=true;ammo[1]=capacity[1];if(!weapon)weapon=1}
  }
 }
 function score(){return kills*100+level*450+Math.floor(time)*10}
@@ -541,15 +696,18 @@ function hud(){
 
 }
 function pause(){
- scoresUI?.show()
+
  releaseControls();if(bus)bus.gain.value=0
  run=false
  if(document.pointerLockElement===renderer.domElement)document.exitPointerLock?.()
  fire=aim=false;for(const k in keys)keys[k]=false
  $('section').hidden=false;$('#hud').hidden=true
+ scoresUI?.show()
  $('#start').textContent=end?'PLAY AGAIN':'RESUME'
  $('section small').textContent=locations[level].toUpperCase()+'  /  SCORE '+score()
- if(end)$('#goal').textContent=(hero.hp<=0?'You fell after '+Math.floor(level*45+time)+' seconds.':'You survived!')+' Pursuers defeated — '+kills
+ if(end)$('h1').style.fontSize='clamp(36px,6vw,85px)'
+ if(end)$('h1').textContent=hero.hp<=0?'GAME OVER':'ESCAPED'
+ if(end)$('#goal').textContent=(hero.hp<=0?'You fell after '+Math.floor(level*45+time)+' seconds.':'The floodlights go dark. Wilson makes it out of the Amex.')+' Pursuers defeated — '+kills
 }
 let ac,bus,muted=false,beat=0,beatAt=0,noise
 function soundStart(){
@@ -690,6 +848,7 @@ function look(dx,dy,speed){
 }
 $('#start').onclick=()=>{
  if(end)return location.reload()
+ if(scoresUI&&!$('#alias').checkValidity())return $('#alias').reportValidity()
  scoresUI?.start()
  run=true;$('section').hidden=true;$('#hud').hidden=false
  hud();soundStart()
@@ -811,7 +970,7 @@ renderer.setAnimationLoop(now=>{
  alert.hidden=nearestThreat>=10
  alert.style.transform='rotate('+angle+'rad) translateY(-64px)'
  alert.style.color=nearestThreat<2?'#ff3929':'#ffb45a'
- $('aside').innerText=Math.max(0,Math.ceil(45-time))+' s  /  SURVIVE\n'+kills+' PURSUERS DOWN'+(time<policeAlertUntil?'\nPOLICE ARRIVING':'')
+ $('aside').innerText=Math.max(0,Math.ceil(45-time))+' s  /  SURVIVE\n'+kills+' PURSUERS DOWN'+(level===8&&time<6?'\nDODGE RED RINGS':'')+(time<policeAlertUntil?'\nPOLICE ARRIVING':'')
  hud();$('footer span').textContent=weapons[weapon]+(weapon?'   '+ammo[weapon]+' / '+capacity[weapon]:'')
  $('footer small').textContent=reload?'RELOADING '+reload.toFixed(1)+'s':owned.map((v,i)=>v?(i+1)+' '+weapons[i]:'').join('  ')
  $('#hud').style.cssText='position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(220,30,10,'+Math.max(0,flash*3)+')'
@@ -824,9 +983,11 @@ function leaderboard(){
  const pages=()=>Math.max(1,Math.ceil(rows.length/10))
  async function api(data){
   if(location.protocol==='file:')throw Error('Online scores require the hosted game.')
-  const r=await fetch('/api/scores',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
+  const options=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'}
+  const r=await fetch('/api/scores',{...options,signal:AbortSignal.timeout?.(12000)})
   if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Online scores unavailable.')
   const result=await r.json()
+  if(r.status===409&&data?.action==='submit')return {saved:true}
   if(!r.ok)throw Error(result.error)
   return result
  }
@@ -864,33 +1025,53 @@ function leaderboard(){
  list.onpointerdown=e=>{startY=e.clientY;list.setPointerCapture(e.pointerId)}
  list.onpointerup=e=>{if(Math.abs(startY-e.clientY)>30)turn(Math.sign(startY-e.clientY))}
  setInterval(()=>{if(!run&&!document.hidden&&automatic&&pages()>1)turn(1,false)},5500)
- form.onsubmit=async e=>{
-  e.preventDefault()
-  if(!end||submitted||!token)return
-  const name=$('#alias').value.trim()
-  $('#save').disabled=true
-  try{
-   await api({action:'submit',name,points:score(),token})
-   submitted=true;form.hidden=true;status.textContent='Score saved.'
-   await refresh()
-   const rank=rows.findIndex(r=>r.player_name===name&&r.score===score())
-   if(rank>=0){page=Math.floor(rank/10);automatic=false;display()}
-  }catch(err){status.textContent=err.message;$('#save').disabled=false}
+ const alias=$('#alias')
+ let saving=false,player='Guest',sessionError=''
+ async function openSession(){
+  for(let attempt=0;attempt<3;attempt++){
+   try{return await api({action:'start'})}
+   catch(e){
+    sessionError=e.message
+    if(location.protocol==='file:')break
+    await new Promise(resolve=>setTimeout(resolve,750*(attempt+1)))
+   }
+  }
  }
+ async function save(){
+  if(saving||submitted)return
+  saving=true
+  automatic=false
+  $('#save').hidden=true
+  status.textContent='Saving score…'
+  $('#start').disabled=true
+  try{
+   const session=await started
+   if(!session)throw Error(sessionError||'Could not start an online run.')
+   token=session.token
+   await api({action:'submit',name:player,points:score(),token})
+   submitted=true
+   status.textContent='Saved '+score()+' points for '+player+'.'
+   await refresh()
+   const rank=rows.findIndex(r=>r.player_name===player&&r.score===score())
+   if(rank>=0){page=Math.floor(rank/10);display()}
+  }catch(e){
+   status.textContent=e.message
+   $('#save').hidden=!token
+  }finally{saving=false;$('#start').disabled=false}
+ }
+ $('#save').onclick=save
  display();refresh()
  return {
   start(){
-   if(!started)started=api({action:'start'}).catch(()=>null)
+   if(!started){
+    player=alias.value.trim()||'Guest'
+    form.hidden=true
+    started=openSession()
+   }
   },
-  async show(){
-   if(!end)return refresh()
-   if(submitted)return
-   const session=await started
-   if(!session){status.textContent='No online session. Play the hosted game to submit.';return}
-   token=session.token
-   status.textContent='Enter a public nickname to save your score.'
-   form.hidden=false;automatic=false
-   await refresh()
+  show(){
+   if(end)save()
+   else refresh()
   }
  }
 }
