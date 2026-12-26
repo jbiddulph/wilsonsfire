@@ -118,8 +118,16 @@ run=true;end=false;time=3;hero.hp=100
 people.length=1;velocity.setScalar(0)
 hero.pos.set(0,0,0)
 level=0;panic=0
-const crowd=[person(0,-4),person(3,0,true),person(-4,0,true)]
-crowd[2].police=true
+for(const police of [false,true]){
+ people.length=1;hero.hp=100;hurtGrace=0;next=policeAt=40
+ const hunter=person(0,-5,true)
+ hunter.police=police
+ for(let frame=0;frame<100;frame++)update(.02)
+ assert(hunter.alerted&&hunter.pos.length()<1.65&&hero.hp<100)
+}
+people.length=1;hero.hp=100;hurtGrace=0
+const crowd=[person(0,-4),person(3,0),person(-4,0)]
+
 for(const p of crowd){p.detour=1;p.angle=Math.atan2(p.pos.x,p.pos.z)}
 for(let frame=0;frame<70;frame++){
  const previous=crowd.map(p=>p.pos.length())
@@ -134,7 +142,7 @@ hero.cool=0;weapon=1;ammo[1]=12;attack()
 assert(bystander.dodge>0)
 update(.04);assert(bystander.pos.x>.6&&bystander.pos.z< -5)
 people.length=1;level=8;panic=0
-console.log('Civilian, police and enemy separation and near-miss dodge passed')
+console.log('Police and enemy pursuit, civilian separation and near-miss dodge passed')
 const patrols=[2,4,5,11].map(z=>person(0,-z,true))
 patrols[0].police=true
 chooseThreats()

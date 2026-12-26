@@ -433,7 +433,7 @@ function chooseThreats(){
  nearby.sort((a,b)=>Number(b.wasActive)-Number(a.wasActive)||a.d-b.d)
  for(const {p} of nearby.slice(0,maxThreats))p.alerted=true
 }
-// Alert bots may defend themselves, but never close the distance to attack.
+// Civilians and inactive patrols give the player room.
 const personalSpace=6
 function steer(p,dt,flee){
  const v=p.pos,away=Math.atan2(hero.pos.x-v.x,hero.pos.z-v.z)
@@ -668,6 +668,15 @@ function update(dt){
    continue
   }
  }else{p.charge=0;p.sight=null}
+ if(p.alerted&&!p.dodge){
+  p.angle=Math.atan2(-diff.x,-diff.z)
+  if(d>=1.65){
+   p.windup=0
+   const step=Math.min(d-1.35,dt*(3.1+level*.1+(p.police?.25:0)))
+   walk(p,diff.x*step/d,diff.z*step/d)
+   continue
+  }
+ }
  const flee=p.dodge>0||d<personalSpace||panic>0&&d<15
  if(!p.dodge&&p.alerted&&d<1.65&&!p.cool&&hurtGrace<=0){
   p.windup=(p.windup||0)+dt
@@ -675,6 +684,7 @@ function update(dt){
    fx("hit");hero.hp-=12+Math.floor(level/3);p.cool=1.25;flash=.28;hurtGrace=.55;p.windup=0
   }
  }else p.windup=0
+ if(p.alerted&&!p.dodge)continue
  if(!steer(p,dt,flee))continue
  const speed=dt*(p.dodge?5.8:flee?(panic>0?4:2.5):1.12)
  const old=p.pos.clone()
