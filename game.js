@@ -416,39 +416,13 @@ function clearDistance(origin,dir,max){
  }
  return max
 }
-// Reuse one walkable grid and one shortest-path field for the entire crowd.
-const cols=39,rows=71,grid=new Uint8Array(cols*rows),distance=new Int16Array(cols*rows)
-let fieldOrigin=-1
-function cell(v){return (Math.round(v.z)+31)*cols+Math.round(v.x)+19}
-function prepareGrid(){
- fieldOrigin=-1
- for(let i=0;i<grid.length;i++)grid[i]=valid(i%cols-19,Math.floor(i/cols)-31)
-}
-function neighbours(i){
- const cells=[]
- if(i%cols)cells.push(i-1)
- if(i%cols<cols-1)cells.push(i+1)
- cells.push(i-cols,i+cols)
- return cells.filter(k=>grid[k])
-}
-function routes(){
- const start=cell(hero.pos)
- if(fieldOrigin===start)return
- fieldOrigin=start
- distance.fill(-1)
- const queue=[start]
- distance[start]=0
- for(const i of queue)for(const k of neighbours(i))if(distance[k]<0){
-  distance[k]=distance[i]+1;queue.push(k)
- }
-}
-const noticeRadius=7, disengageRadius=10, maxPursuers=2
-function choosePursuers(){
+const noticeRadius=7, disengageRadius=10, maxThreats=2
+function chooseThreats(){
  const nearby=[]
  for(const p of people){
   if(!p.enemy)continue
-  const wasActive=!!p.pursuing
-  p.pursuing=false
+  const wasActive=!!p.alerted
+  p.alerted=false
   if(p.hp<=0)continue
   const delta=hero.pos.clone().sub(p.pos),d=delta.length()
   if(d>(wasActive?disengageRadius:noticeRadius))continue
@@ -457,31 +431,42 @@ function choosePursuers(){
  }
  // Preserve ongoing fights rather than switching attackers every frame.
  nearby.sort((a,b)=>Number(b.wasActive)-Number(a.wasActive)||a.d-b.d)
- for(const {p} of nearby.slice(0,maxPursuers))p.pursuing=true
+ for(const {p} of nearby.slice(0,maxThreats))p.alerted=true
 }
+// Alert bots may defend themselves, but never close the distance to attack.
+const personalSpace=6
 function steer(p,dt,flee){
- const v=p.pos
- if(!p.pursuing){
-  p.detour=(p.detour||0)-dt
-  if(p.detour>0)return
-  if(flee)p.angle=Math.atan2(v.x-hero.pos.x,v.z-hero.pos.z)
-  else if((p.turn-=dt)<=0){p.turn=rand(2,7);p.angle=rand(-pi,pi)}
+ const v=p.pos,away=Math.atan2(hero.pos.x-v.x,hero.pos.z-v.z)
+ p.detour=(p.detour||0)-dt
+ if(flee){
+  p.detour=0
+  p.angle=p.dodge>0?p.escape:away
+ }else if(p.detour<=0&&(p.turn-=dt)<=0){
+  p.turn=rand(2,7);p.angle=rand(-pi,pi)
  }
- const open=a=>{
-  const x=v.x-Math.sin(a)*.95,z=v.z-Math.cos(a)*.95
-  return Math.abs(x)<18.9&&z>-30.9&&z<38.9&&valid(x,z)
+ // Reject inward turns even when a wall blocks the preferred escape.
+ const candidates=flee?[p.angle,away,away+.76,away-.76,away+pi/2,away-pi/2]:
+  [0,1,-1,1.6,-1.6,2.4,-2.4,pi].map(turn=>p.angle+turn)
+ for(const a of candidates){
+  const x=v.x-Math.sin(a)*.85,z=v.z-Math.cos(a)*.85
+  if(flee&&Math.cos(a-away)<-.0001)continue
+  if(Math.abs(x)>19||z< -31||z>39||!valid(x,z))continue
+  if(!flee&&a!==p.angle)p.detour=.7
+  p.angle=a
+  return true
  }
- if(p.pursuing){
-  p.angle=Math.atan2(v.x-hero.pos.x,v.z-hero.pos.z)
-  if(open(p.angle))return
-  const next=neighbours(cell(v)).filter(k=>distance[k]>=0).sort((a,b)=>distance[a]-distance[b])[0]
-  if(next!==undefined){p.angle=Math.atan2(v.x-(next%cols-19),v.z-(Math.floor(next/cols)-31));return}
- }else if(open(p.angle))return
- for(const turn of [1,-1,1.6,-1.6,2.4,-2.4,pi]){
-  if(open(p.angle+turn)){p.angle+=turn;p.detour=.7;return}
- }
+ return false
 }
-prepareGrid()
+function dodgeShot(p,range){
+ if(p.dodge>0)return
+ const chest=p.pos.clone().setY(1.15)
+ const along=chest.clone().sub(ray.origin).dot(ray.direction)
+ if(along<=0||along>Math.min(range+1,24)||ray.distanceSqToPoint(chest)>4)return
+ const angle=Math.atan2(hero.pos.x-p.pos.x,hero.pos.z-p.pos.z)
+ const side=chest.sub(ray.origin).dot(right)
+ p.escape=angle+(Math.abs(side)<.1?pick([-1,1]):-Math.sign(side))*1.15
+ p.dodge=.48;p.sight=null;p.charge=p.windup=0
+}
 function walk(p,dx,dz){
  const v=p.pos,old=v.clone()
  v.x=T.MathUtils.clamp(v.x+dx,-19,19);v.z=T.MathUtils.clamp(v.z+dz,-31,39)
@@ -550,7 +535,7 @@ function draw(p){
    oval(0xff3828,p.sight.x+Math.cos(a)*1.35,.095,p.sight.z+Math.sin(a)*1.35,.19,.08,.19)
   }
  }
- if(p.pursuing&&!p.police&&p.hp>0)shape(cube,0xff2400,0,2.1,0,.22,.22,.05,0,0,.785)
+ if(p.alerted&&!p.police&&p.hp>0)shape(cube,0xff2400,0,2.1,0,.22,.22,.05,0,0,.785)
 }
 // Fly along banked circuits. Keep each bird's last flight velocity on impact.
 const gulls=[],gullHit=new T.Sphere(new V(),.49)
@@ -625,6 +610,7 @@ function attack(){
    target=g;nearest=point.distanceTo(camera.position)
   }
  }
+ for(const p of people)if(p!==hero&&p.hp>0)dodgeShot(p,nearest)
  }else for(const p of people)if(p!==hero&&p.hp>0){
  const diff=p.pos.clone().sub(hero.pos),d=diff.length()
  if(d<nearest&&diff.normalize().dot(forward)>.35&&clearDistance(hero.pos.clone().setY(.8),diff,d)>=d){nearest=d;target=p}
@@ -657,8 +643,7 @@ function update(dt){
  move.clampLength(0,1).multiplyScalar(aim?2.7:sprint?7:4.4)
  velocity.lerp(move,1-Math.exp(-18*dt))
  walk(hero,velocity.x*dt,velocity.z*dt)
- routes()
- choosePursuers()
+ chooseThreats()
  for(let i=1;i<=2;i++)if(!owned[i]&&Math.hypot(hero.pos.x-loot[i][0],hero.pos.z-loot[i][1])<1.7){fx("pickup");owned[i]=true;weapon=i;reload=0;hero.cool=0}
  if(reload>0&&(reload=Math.max(0,reload-dt))===0)ammo[weapon]=capacity[weapon]
  for(const p of people){
@@ -666,8 +651,9 @@ function update(dt){
  if(p.hp<=0){p.fall=Math.min(1,p.fall+dt*3);continue}
  if(p===hero)continue
  const diff=hero.pos.clone().sub(p.pos),d=diff.length()
+ p.dodge=Math.max(0,(p.dodge||0)-dt)
  p.ranged=level===8&&p.enemy&&!p.police
- if(p.pursuing&&p.ranged&&d>3&&d<=noticeRadius){
+ if(!p.dodge&&p.alerted&&p.ranged&&d>3&&d<=noticeRadius){
   p.angle=Math.atan2(-diff.x,-diff.z)
   if(!p.cool){
    if(!p.sight)p.sight=hero.pos.clone()
@@ -682,27 +668,27 @@ function update(dt){
    continue
   }
  }else{p.charge=0;p.sight=null}
- const flee=p.enemy?!p.pursuing&&d<noticeRadius:panic>0&&d<15
- steer(p,dt,flee)
- if(p.pursuing&&d<1.65){
- if(!p.cool&&hurtGrace<=0){
+ const flee=p.dodge>0||d<personalSpace||panic>0&&d<15
+ if(!p.dodge&&p.alerted&&d<1.65&&!p.cool&&hurtGrace<=0){
   p.windup=(p.windup||0)+dt
   if(p.windup>=.42){
    fx("hit");hero.hp-=12+Math.floor(level/3);p.cool=1.25;flash=.28;hurtGrace=.55;p.windup=0
   }
- }
- }else{
- p.windup=0
- const speed=dt*(p.pursuing?3.15+level*.11:p.enemy?1.25:flee?4:1.12)
+ }else p.windup=0
+ if(!steer(p,dt,flee))continue
+ const speed=dt*(p.dodge?5.8:flee?(panic>0?4:2.5):1.12)
+ const old=p.pos.clone()
  walk(p,-Math.sin(p.angle)*speed,-Math.cos(p.angle)*speed)
- }}
+ // Collision sliding must not undo the separation rule.
+ if(p.pos.distanceTo(hero.pos)<Math.min(d,personalSpace))p.pos.copy(old)
+ }
  if(hero.hp<=0||time>=45){
   if(hero.hp<=0||level===locations.length-1){
    hero.hp=Math.max(0,hero.hp);end=true;pause();return
   }
   drops.length=0;level++;time=0;next=10-level*.5;panic=reload=yaw=hero.cool=0;pitch=-.14
   hero.hp=100;hero.pos.set(0,0,level===8?4:0);people.length=1
-  velocity.setScalar(0);hurtGrace=recoil=0;flock();buildLevel();prepareGrid();loot[2]=level===3?[2,-20]:[9,-20];populate()
+  velocity.setScalar(0);hurtGrace=recoil=0;flock();buildLevel();loot[2]=level===3?[2,-20]:[9,-20];populate()
   if(level===8){owned[1]=true;ammo[1]=capacity[1];if(!weapon)weapon=1}
  }
 }
@@ -978,7 +964,7 @@ renderer.setAnimationLoop(now=>{
  }
  for(const m of batches.values())if(m.dynamic){m.instanceMatrix.needsUpdate=true;if(m.count)m.instanceColor.needsUpdate=true}
  let nearestThreat=10,angle=0
- for(const p of people)if(p.pursuing&&p.hp>0){
+ for(const p of people)if(p.alerted&&p.hp>0){
   const distance=p.pos.distanceTo(hero.pos)
   if(distance<nearestThreat){
    nearestThreat=distance

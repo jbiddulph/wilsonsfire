@@ -111,26 +111,44 @@ assert(end&&!run)
 assert.equal(level,8)
 const walker=person(19,39)
 walker.angle=pi
-steer(walker,.02,true)
+steer(walker,.02,false)
 walk(walker,-Math.sin(walker.angle)*.1,-Math.cos(walker.angle)*.1)
 assert(walker.pos.x<19&&walker.pos.z<39)
 run=true;end=false;time=3;hero.hp=100
 people.length=1;velocity.setScalar(0)
 hero.pos.set(0,0,0)
+level=0;panic=0
+const crowd=[person(0,-4),person(3,0,true),person(-4,0,true)]
+crowd[2].police=true
+for(const p of crowd){p.detour=1;p.angle=Math.atan2(p.pos.x,p.pos.z)}
+for(let frame=0;frame<70;frame++){
+ const previous=crowd.map(p=>p.pos.length())
+ update(.02)
+ crowd.forEach((p,i)=>assert(p.pos.length()>=Math.min(6,previous[i])-.00001))
+}
+assert(crowd.every(p=>p.pos.length()>=6))
+people.length=1
+const bystander=person(.6,-5)
+camera.position.set(0,1.15,1);camera.lookAt(0,1.15,-5)
+hero.cool=0;weapon=1;ammo[1]=12;attack()
+assert(bystander.dodge>0)
+update(.04);assert(bystander.pos.x>.6&&bystander.pos.z< -5)
+people.length=1;level=8;panic=0
+console.log('Civilian, police and enemy separation and near-miss dodge passed')
 const patrols=[2,4,5,11].map(z=>person(0,-z,true))
 patrols[0].police=true
-choosePursuers()
-assert.deepEqual(patrols.map(p=>p.pursuing),[true,true,false,false])
-patrols[0].pos.z=-9;choosePursuers();assert(patrols[0].pursuing)
-patrols[0].pos.z=-11;choosePursuers();assert(!patrols[0].pursuing&&patrols[2].pursuing)
+chooseThreats()
+assert.deepEqual(patrols.map(p=>p.alerted),[true,true,false,false])
+patrols[0].pos.z=-9;chooseThreats();assert(patrols[0].alerted)
+patrols[0].pos.z=-11;chooseThreats();assert(!patrols[0].alerted&&patrols[2].alerted)
 walls.push({x:0,z:-2,w:4,d:.25,h:2})
-choosePursuers();assert(!patrols.some(p=>p.pursuing))
+chooseThreats();assert(!patrols.some(p=>p.alerted))
 walls.pop()
 people.length=1
 const shooter=person(0,-6,true)
-shooter.pos.z=-12;update(.02);assert(!shooter.sight&&!shooter.pursuing)
+shooter.pos.z=-12;update(.02);assert(!shooter.sight&&!shooter.alerted)
 shooter.pos.z=-6;update(.02);assert(shooter.sight)
-shooter.pos.z=-11;update(.02);assert(!shooter.sight&&!shooter.pursuing)
+shooter.pos.z=-11;update(.02);assert(!shooter.sight&&!shooter.alerted)
 shooter.pos.z=-6
 console.log('Patrol, pursuit cap, cover, disengagement and ranged cancellation passed')
 update(.02);assert(shooter.sight)
