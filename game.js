@@ -442,9 +442,26 @@ function routes(){
   distance[k]=distance[i]+1;queue.push(k)
  }
 }
+const noticeRadius=7, disengageRadius=10, maxPursuers=2
+function choosePursuers(){
+ const nearby=[]
+ for(const p of people){
+  if(!p.enemy)continue
+  const wasActive=!!p.pursuing
+  p.pursuing=false
+  if(p.hp<=0)continue
+  const delta=hero.pos.clone().sub(p.pos),d=delta.length()
+  if(d>(wasActive?disengageRadius:noticeRadius))continue
+  if(d>0&&clearDistance(p.pos.clone().setY(1.2),delta.normalize(),d)<d)continue
+  nearby.push({p,d,wasActive})
+ }
+ // Preserve ongoing fights rather than switching attackers every frame.
+ nearby.sort((a,b)=>Number(b.wasActive)-Number(a.wasActive)||a.d-b.d)
+ for(const {p} of nearby.slice(0,maxPursuers))p.pursuing=true
+}
 function steer(p,dt,flee){
  const v=p.pos
- if(!p.enemy){
+ if(!p.pursuing){
   p.detour=(p.detour||0)-dt
   if(p.detour>0)return
   if(flee)p.angle=Math.atan2(v.x-hero.pos.x,v.z-hero.pos.z)
@@ -454,7 +471,7 @@ function steer(p,dt,flee){
   const x=v.x-Math.sin(a)*.95,z=v.z-Math.cos(a)*.95
   return Math.abs(x)<18.9&&z>-30.9&&z<38.9&&valid(x,z)
  }
- if(p.enemy){
+ if(p.pursuing){
   p.angle=Math.atan2(v.x-hero.pos.x,v.z-hero.pos.z)
   if(open(p.angle))return
   const next=neighbours(cell(v)).filter(k=>distance[k]>=0).sort((a,b)=>distance[a]-distance[b])[0]
@@ -533,7 +550,7 @@ function draw(p){
    oval(0xff3828,p.sight.x+Math.cos(a)*1.35,.095,p.sight.z+Math.sin(a)*1.35,.19,.08,.19)
   }
  }
- if(p.enemy&&!p.police&&p.hp>0)shape(cube,0xff2400,0,2.1,0,.22,.22,.05,0,0,.785)
+ if(p.pursuing&&!p.police&&p.hp>0)shape(cube,0xff2400,0,2.1,0,.22,.22,.05,0,0,.785)
 }
 // Fly along banked circuits. Keep each bird's last flight velocity on impact.
 const gulls=[],gullHit=new T.Sphere(new V(),.49)
@@ -641,6 +658,7 @@ function update(dt){
  velocity.lerp(move,1-Math.exp(-18*dt))
  walk(hero,velocity.x*dt,velocity.z*dt)
  routes()
+ choosePursuers()
  for(let i=1;i<=2;i++)if(!owned[i]&&Math.hypot(hero.pos.x-loot[i][0],hero.pos.z-loot[i][1])<1.7){fx("pickup");owned[i]=true;weapon=i;reload=0;hero.cool=0}
  if(reload>0&&(reload=Math.max(0,reload-dt))===0)ammo[weapon]=capacity[weapon]
  for(const p of people){
@@ -649,7 +667,7 @@ function update(dt){
  if(p===hero)continue
  const diff=hero.pos.clone().sub(p.pos),d=diff.length()
  p.ranged=level===8&&p.enemy&&!p.police
- if(p.ranged&&d>3&&d<17){
+ if(p.pursuing&&p.ranged&&d>3&&d<=noticeRadius){
   p.angle=Math.atan2(-diff.x,-diff.z)
   if(!p.cool){
    if(!p.sight)p.sight=hero.pos.clone()
@@ -664,8 +682,9 @@ function update(dt){
    continue
   }
  }else{p.charge=0;p.sight=null}
- steer(p,dt,panic>0&&d<15)
- if(p.enemy&&d<1.65){
+ const flee=p.enemy?!p.pursuing&&d<noticeRadius:panic>0&&d<15
+ steer(p,dt,flee)
+ if(p.pursuing&&d<1.65){
  if(!p.cool&&hurtGrace<=0){
   p.windup=(p.windup||0)+dt
   if(p.windup>=.42){
@@ -674,7 +693,7 @@ function update(dt){
  }
  }else{
  p.windup=0
- const speed=dt*(p.enemy?3.15+level*.11:panic>0?4:1.12)
+ const speed=dt*(p.pursuing?3.15+level*.11:p.enemy?1.25:flee?4:1.12)
  walk(p,-Math.sin(p.angle)*speed,-Math.cos(p.angle)*speed)
  }}
  if(hero.hp<=0||time>=45){
@@ -959,7 +978,7 @@ renderer.setAnimationLoop(now=>{
  }
  for(const m of batches.values())if(m.dynamic){m.instanceMatrix.needsUpdate=true;if(m.count)m.instanceColor.needsUpdate=true}
  let nearestThreat=10,angle=0
- for(const p of people)if(p.enemy&&p.hp>0){
+ for(const p of people)if(p.pursuing&&p.hp>0){
   const distance=p.pos.distanceTo(hero.pos)
   if(distance<nearestThreat){
    nearestThreat=distance

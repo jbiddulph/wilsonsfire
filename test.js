@@ -116,7 +116,23 @@ walk(walker,-Math.sin(walker.angle)*.1,-Math.cos(walker.angle)*.1)
 assert(walker.pos.x<19&&walker.pos.z<39)
 run=true;end=false;time=3;hero.hp=100
 people.length=1;velocity.setScalar(0)
+hero.pos.set(0,0,0)
+const patrols=[2,4,5,11].map(z=>person(0,-z,true))
+patrols[0].police=true
+choosePursuers()
+assert.deepEqual(patrols.map(p=>p.pursuing),[true,true,false,false])
+patrols[0].pos.z=-9;choosePursuers();assert(patrols[0].pursuing)
+patrols[0].pos.z=-11;choosePursuers();assert(!patrols[0].pursuing&&patrols[2].pursuing)
+walls.push({x:0,z:-2,w:4,d:.25,h:2})
+choosePursuers();assert(!patrols.some(p=>p.pursuing))
+walls.pop()
+people.length=1
 const shooter=person(0,-6,true)
+shooter.pos.z=-12;update(.02);assert(!shooter.sight&&!shooter.pursuing)
+shooter.pos.z=-6;update(.02);assert(shooter.sight)
+shooter.pos.z=-11;update(.02);assert(!shooter.sight&&!shooter.pursuing)
+shooter.pos.z=-6
+console.log('Patrol, pursuit cap, cover, disengagement and ranged cancellation passed')
 update(.02);assert(shooter.sight)
 hero.pos.x+=3;update(.95);assert.equal(hero.hp,100)
 shooter.cool=0;update(.02);update(.95);assert.equal(hero.hp,85)
